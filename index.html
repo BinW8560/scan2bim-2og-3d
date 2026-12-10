@@ -11,7 +11,8 @@
    PICTURE: das Modell selbst, bildschirmfüllend
    COLOUR/TYPE: tiefes Petrol, Materialfarben aus dem IFC; Inter
    LAYOUT: Viewer oben, schmale Leiste mit Legende und QR darunter */
-:root{color-scheme:light dark;--bg:light-dark(#eef3f2,#0e1b1a);--panel:light-dark(#ffffff,#152826);--ink:light-dark(#11201f,#e6efed);--mute:light-dark(#5b6c6a,#93a7a4);--acc:#009682}
+:root{color-scheme:dark;--bg:#0e1b1a;--panel:#152826;--ink:#e6efed;--mute:#93a7a4;--acc:#009682;--v1:#1d3633;--v2:#0b1615}
+@supports (color:light-dark(red,red)){:root{color-scheme:light dark;--bg:light-dark(#eef3f2,#0e1b1a);--panel:light-dark(#ffffff,#152826);--ink:light-dark(#11201f,#e6efed);--mute:light-dark(#5b6c6a,#93a7a4);--v1:light-dark(#ffffff,#1d3633);--v2:light-dark(#dbe6e4,#0b1615)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -30,7 +31,7 @@ header p{margin:0;color:var(--mute);font-size:14px}
 </header>
 
 <style>
-.view{position:relative;height:min(72vh,720px);margin:0 max(4vw,16px);border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,light-dark(#ffffff,#1d3633),light-dark(#dbe6e4,#0b1615))}
+.view{position:relative;height:min(72vh,720px);margin:0 max(4vw,16px);border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,var(--v1),var(--v2))}
 model-viewer{width:100%;height:100%;--poster-color:transparent}
 .load{position:absolute;inset:auto 0 16px;text-align:center;color:var(--mute);font-size:14px;pointer-events:none}
 .hint{position:absolute;left:12px;top:12px;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:6px 10px;border-radius:8px;font-size:13px;color:var(--mute)}
@@ -39,7 +40,7 @@ model-viewer{width:100%;height:100%;--poster-color:transparent}
 .view:fullscreen{height:100vh;margin:0;border-radius:0}
 @media(max-width:600px){.hint{top:auto;bottom:12px;left:12px}}
 .btns a{min-height:44px;padding:0 14px;border-radius:10px;background:var(--acc);color:#fff;font-size:14px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none}
-.btns button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.btns button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #8888;background:var(--panel);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .btns button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 <div class="view">
