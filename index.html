@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.OG Scan-to-BIM Modell</title>
+<meta name="claude:search" content="Interaktiver 3D-Viewer für ein Dachgeschoss-Modell aus einem Scan-to-BIM-Workflow. Man dreht, zoomt und verschiebt das Modell mit Fingern oder Maus. Dunkler Hintergrund, farbige Bauteile nach Material, Legende und QR-Code zum Teilen.">
+<style>
+/* VOICE: sachlich, Labor-Präsentation
+   IDEA: Modellbetrachter wie ein Leuchttisch
+   PICTURE: das Modell selbst, bildschirmfüllend
+   COLOUR/TYPE: tiefes Petrol, Materialfarben aus dem IFC; Inter
+   LAYOUT: Viewer oben, schmale Leiste mit Legende und QR darunter */
+:root{color-scheme:light dark;--bg:light-dark(#eef3f2,#0e1b1a);--panel:light-dark(#ffffff,#152826);--ink:light-dark(#11201f,#e6efed);--mute:light-dark(#5b6c6a,#93a7a4);--acc:#009682}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:14px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+h1{font-size:clamp(22px,3.2vw,32px);line-height:1.1;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);font-size:14px}
+</style>
+<header>
+  <h1>2.OG Dachgeschoss – Scan-to-BIM-Modell</h1>
+  <p>Aus Laserscan-Punktwolke modelliert · IFC4 · 92 Bauteile</p>
+</header>
+
+<style>
+.view{position:relative;height:min(72vh,720px);margin:0 max(4vw,16px);border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,light-dark(#ffffff,#1d3633),light-dark(#dbe6e4,#0b1615))}
+model-viewer{width:100%;height:100%;--poster-color:transparent}
+.load{position:absolute;inset:auto 0 16px;text-align:center;color:var(--mute);font-size:14px;pointer-events:none}
+.hint{position:absolute;left:12px;top:12px;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:6px 10px;border-radius:8px;font-size:13px;color:var(--mute)}
+.btns{position:absolute;right:12px;top:12px;display:flex;gap:8px}
+.btns button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.btns button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<div class="view">
+  <model-viewer id="mv" src="model.glb" alt="3D-Modell des Dachgeschosses mit Mansarddach, Gauben, Bindern und Innenwänden"
+    camera-controls touch-action="pan-y" shadow-intensity="0.6" exposure="1.05" environment-image="neutral"
+    camera-orbit="-35deg 62deg auto" interaction-prompt="auto"
+    ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor">
+  </model-viewer>
+  <div class="hint">Ziehen = drehen · zwei Finger = zoomen/verschieben</div>
+  <div class="btns"><button id="reset" type="button">Ansicht zurücksetzen</button></div>
+  <div class="load" id="load">Modell wird geladen …</div>
+</div>
+
+<style>
+.info{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;padding:20px max(4vw,16px) 32px;align-items:start}
+.leg{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0;margin:0 0 12px}
+.leg li{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap}
+.leg i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
+.info p{margin:0 0 6px;font-size:14px;color:var(--mute);max-width:70ch}
+.qr{background:#fff;padding:10px;border-radius:12px;text-align:center;color:#11201f;font-size:13px}
+.qr img{display:block;width:150px;height:150px}
+@media(max-width:600px){.info{grid-template-columns:minmax(0,1fr)}.qr{display:none}.view{height:64vh}}
+</style>
+<section class="info">
+  <div>
+    <ul class="leg">
+      <li><i style="background:#d9d1bf"></i>Mauerwerk außen</li>
+      <li><i style="background:#ebebe0"></i>Mauerwerk innen</li>
+      <li><i style="background:#99594a"></i>Dach</li>
+      <li><i style="background:#b88c59"></i>Holz (Binder, Treppe)</li>
+      <li><i style="background:#8cbfe6"></i>Glas</li>
+      <li><i style="background:#bfbfbf"></i>Decke (Beton)</li>
+    </ul>
+    <p>Gemessene und angenommene Werte sind im IFC je Bauteil im Merkmalsatz <b>ePset_ScanToBIM</b> dokumentiert (z. B. „Wanddicke angenommen“, weil die Außenseite nicht gescannt wurde).</p>
+    <p>Auf Smartphones mit AR-Unterstützung erscheint unten rechts ein AR-Symbol, falls der Browser es in dieser Ansicht zulässt.</p>
+  </div>
+  <div class="qr" id="qrbox" hidden><img id="qr" alt="QR-Code zu dieser Seite"><div>Mit dem Handy öffnen</div></div>
+</section>
+
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+<script>
+{
+  const mv = document.getElementById('mv'), load = document.getElementById('load');
+  mv.addEventListener('progress', e => { const p = Math.round(e.detail.totalProgress * 100); load.textContent = p < 100 ? 'Modell wird geladen … ' + p + ' %' : ''; });
+  mv.addEventListener('error', () => { load.textContent = 'Das Modell konnte nicht geladen werden.'; });
+  document.getElementById('reset').addEventListener('click', () => { mv.cameraOrbit = '-35deg 62deg auto'; mv.cameraTarget = 'auto auto auto'; mv.fieldOfView = 'auto'; });
+  const q = document.getElementById('qr');
+  q.addEventListener('load', () => { document.getElementById('qrbox').hidden = false; });
+  q.src = 'qr.png';
+}
+</script>
+</body>
+</html>
