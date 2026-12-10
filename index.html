@@ -38,6 +38,7 @@ model-viewer{width:100%;height:100%;--poster-color:transparent}
 .btns #zin,.btns #zout{width:44px;padding:0;font-size:22px}
 .view:fullscreen{height:100vh;margin:0;border-radius:0}
 @media(max-width:600px){.hint{top:auto;bottom:12px;left:12px}}
+.btns a{min-height:44px;padding:0 14px;border-radius:10px;background:var(--acc);color:#fff;font-size:14px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none}
 .btns button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .btns button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
@@ -48,7 +49,7 @@ model-viewer{width:100%;height:100%;--poster-color:transparent}
     ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor">
   </model-viewer>
   <div class="hint">Ziehen = drehen · zwei Finger / Mausrad = zoomen · +/− Tasten</div>
-  <div class="btns"><button id="zin" type="button" aria-label="Vergrößern">+</button><button id="zout" type="button" aria-label="Verkleinern">−</button><button id="fs" type="button">Vollbild</button><button id="reset" type="button">Zurücksetzen</button></div>
+  <div class="btns"><a id="vr" href="vr.html">VR</a><button id="zin" type="button" aria-label="Vergrößern">+</button><button id="zout" type="button" aria-label="Verkleinern">−</button><button id="fs" type="button">Vollbild</button><button id="reset" type="button">Zurücksetzen</button></div>
   <div class="load" id="load">Modell wird geladen …</div>
 </div>
 
@@ -73,6 +74,7 @@ model-viewer{width:100%;height:100%;--poster-color:transparent}
       <li><i style="background:#bfbfbf"></i>Decke (Beton)</li>
     </ul>
     <p>Gemessene und angenommene Werte sind im IFC je Bauteil im Merkmalsatz <b>ePset_ScanToBIM</b> dokumentiert (z. B. „Wanddicke angenommen“, weil die Außenseite nicht gescannt wurde).</p>
+    <p><b>VR:</b> Seite im Browser einer VR-Brille (z. B. Meta Quest, Pico) öffnen und oben auf „VR“ tippen – Begehung im Maßstab 1:1.</p>
     <p>Auf Smartphones mit AR-Unterstützung erscheint unten rechts ein AR-Symbol, falls der Browser es in dieser Ansicht zulässt.</p>
   </div>
   <div class="qr" id="qrbox" hidden><img id="qr" alt="QR-Code zu dieser Seite"><div>Mit dem Handy öffnen</div></div>

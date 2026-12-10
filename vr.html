@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.OG Scan-to-BIM Modell – VR</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1b1a;--panel:#152826;--ink:#e6efed;--mute:#93a7a4;--acc:#009682}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#ui{position:fixed;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;z-index:2;pointer-events:none}
+#ui>*{pointer-events:auto}
+#ui a,#ui button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #ffffff2e;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+#ui button:focus-visible,#ui a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#help{position:fixed;left:12px;bottom:12px;max-width:min(560px,calc(100% - 24px));background:#152826e6;padding:12px 14px;border-radius:12px;font-size:14px;color:var(--mute);z-index:2}
+#help b{color:var(--ink)}
+#help ul{margin:6px 0 0;padding-left:18px}
+#msg{color:#ffd29a}
+#VRButton{position:fixed!important;bottom:auto!important;top:12px!important;left:auto!important;right:12px!important;width:auto!important;padding:12px 18px!important;border-radius:10px!important;background:var(--acc)!important;border:0!important;color:#fff!important;font:600 15px Inter,system-ui,sans-serif!important;opacity:1!important}
+</style>
+</head>
+<body>
+<div id="ui">
+  <a href="./">← 3D-Ansicht</a>
+  <button id="roofBtn" type="button">Dach ausblenden</button>
+</div>
+<div id="help">
+  <b>VR-Ansicht – 2.OG Dachgeschoss</b>
+  <div id="msg"></div>
+  <ul>
+    <li><b>Trigger</b>: Teleport auf den markierten Boden</li>
+    <li><b>Stick links/rechts</b>: drehen (1:1) bzw. Modell drehen (Miniatur)</li>
+    <li><b>Grifftaste</b>: Wechsel 1:1-Begehung ↔ Miniaturmodell</li>
+    <li><b>A / X</b>: Dach ein-/ausblenden</li>
+  </ul>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { VRButton } from 'three/addons/webxr/VRButton.js';
+import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
+
+const msg = document.getElementById('msg');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+document.body.appendChild(renderer.domElement);
+
+const vrBtn = VRButton.createButton(renderer);
+document.body.appendChild(vrBtn);
+if (!('xr' in navigator)) msg.textContent = 'Dieser Browser unterstützt kein WebXR. Bitte die Seite im Browser einer VR-Brille öffnen (z. B. Meta Quest, Pico). Hier: Vorschau mit Maus/Touch.';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d3633);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445550, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(8, 15, 6); scene.add(sun);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 500);
+camera.position.set(18, 14, 22);
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true;
+
+// world = everything that moves/scales; the user stays in the XR reference space
+const world = new THREE.Group(); scene.add(world);
+const floorGrid = new THREE.GridHelper(60, 60, 0x2f5551, 0x22403d); scene.add(floorGrid);
+
+let model, floorY = 0, center = new THREE.Vector3(), roofParts = [], teleportables = [];
+let mode = 'walk'; // 'walk' (1:1) | 'mini'
+const MINI = 1 / 30;
+
+new GLTFLoader().load('model.glb', gltf => {
+  model = gltf.scene;
+  world.add(model);
+  const box = new THREE.Box3().setFromObject(model);
+  box.getCenter(center);
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    teleportables.push(o);
+    let n = o; while (n && !/^Ifc/.test(n.name || '')) n = n.parent;
+    if (n && /Roof/i.test(n.name)) roofParts.push(o);
+  });
+  const slab = model.getObjectByName('IfcSlab_Floor slab 2.OG');
+  floorY = slab ? new THREE.Box3().setFromObject(slab).max.y : box.min.y;
+  orbit.target.set(center.x, floorY + 1.5, center.z);
+  camera.position.set(center.x + 13, floorY + 9, center.z + 15);
+  floorGrid.position.y = box.min.y - 0.01;
+  setWalk(new THREE.Vector3(center.x, floorY, center.z));
+}, undefined, () => { msg.textContent = 'Das Modell konnte nicht geladen werden.'; });
+
+// ---------- modes ----------
+function headXZ() {
+  const p = new THREE.Vector3();
+  renderer.xr.getCamera().getWorldPosition(p);
+  return new THREE.Vector3(p.x, 0, p.z);
+}
+// place model point `target` (model coords, on a floor) under the user's feet, scale 1:1
+function setWalk(target) {
+  mode = 'walk'; world.scale.setScalar(1); world.rotation.set(0, 0, 0);
+  const h = renderer.xr.isPresenting ? headXZ() : new THREE.Vector3();
+  world.position.set(h.x - target.x, -target.y, h.z - target.z);
+  floorGrid.visible = false;
+}
+function setMini() {
+  mode = 'mini';
+  const h = headXZ();
+  const dir = new THREE.Vector3(); renderer.xr.getCamera().getWorldDirection(dir); dir.y = 0;
+  if (dir.lengthSq() < 1e-4) dir.set(0, 0, -1); dir.normalize();
+  const spot = h.clone().addScaledVector(dir, 0.9);
+  world.rotation.set(0, 0, 0); world.scale.setScalar(MINI);
+  world.position.set(spot.x - center.x * MINI, 0.9 - floorY * MINI, spot.z - center.z * MINI);
+  floorGrid.visible = false;
+}
+function toggleMode() {
+  if (!model) return;
+  if (mode === 'walk') setMini(); else setWalk(new THREE.Vector3(center.x, floorY, center.z));
+}
+// rotate world about a vertical axis through point p (world coords)
+function rotateAbout(p, ang) {
+  world.position.sub(p).applyAxisAngle(new THREE.Vector3(0, 1, 0), ang).add(p);
+  world.rotation.y += ang;
+}
+const roofBtn = document.getElementById('roofBtn');
+function toggleRoof() {
+  const vis = !(roofParts[0] && roofParts[0].visible);
+  roofParts.forEach(o => o.visible = vis);
+  roofBtn.textContent = vis ? 'Dach ausblenden' : 'Dach einblenden';
+  drawPanel();
+}
+roofBtn.addEventListener('click', toggleRoof);
+
+// ---------- controllers ----------
+const factory = new XRControllerModelFactory();
+const marker = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x00d0b4 }));
+marker.visible = false; scene.add(marker);
+const ray = new THREE.Raycaster();
+const tmpM = new THREE.Matrix4();
+const controllers = [];
+let teleportHit = null;
+
+for (let i = 0; i < 2; i++) {
+  const c = renderer.xr.getController(i);
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0x00d0b4 }));
+  line.scale.z = 15; c.add(line);
+  c.addEventListener('connected', e => { c.userData.gamepad = e.data.gamepad; c.userData.hand = e.data.handedness; if (e.data.handedness === 'left') grips[i].add(panel); });
+  c.addEventListener('disconnected', () => { c.userData.gamepad = null; });
+  c.addEventListener('selectstart', () => { c.userData.aiming = true; });
+  c.addEventListener('selectend', () => {
+    c.userData.aiming = false;
+    if (mode === 'walk' && teleportHit && teleportHit.ctrl === c) {
+      const p = teleportHit.point, h = headXZ();
+      world.position.x += h.x - p.x; world.position.z += h.z - p.z; world.position.y -= p.y;
+    }
+    teleportHit = null; marker.visible = false;
+  });
+  c.addEventListener('squeezestart', toggleMode);
+  c.userData.line = line;
+  scene.add(c);
+  const g = renderer.xr.getControllerGrip(i);
+  g.add(factory.createControllerModel(g));
+  scene.add(g);
+  controllers.push(c);
+}
+const grips = [renderer.xr.getControllerGrip(0), renderer.xr.getControllerGrip(1)];
+
+// small help panel on the left controller
+const pc = document.createElement('canvas'); pc.width = 512; pc.height = 300;
+const panelTex = new THREE.CanvasTexture(pc); panelTex.colorSpace = THREE.SRGBColorSpace;
+const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.1), new THREE.MeshBasicMaterial({ map: panelTex, transparent: true }));
+panel.position.set(0, 0.06, 0.02); panel.rotation.x = -0.9;
+function drawPanel() {
+  const x = pc.getContext('2d');
+  x.clearRect(0, 0, 512, 300); x.fillStyle = 'rgba(21,40,38,.92)'; x.beginPath(); x.roundRect(0, 0, 512, 300, 24); x.fill();
+  x.fillStyle = '#00d0b4'; x.font = '600 34px system-ui'; x.fillText(mode === 'walk' ? 'Begehung 1:1' : 'Miniatur 1:30', 24, 50);
+  x.fillStyle = '#e6efed'; x.font = '26px system-ui';
+  ['Trigger: Teleport', 'Stick ◀ ▶: drehen', 'Griff: 1:1 ↔ Miniatur', 'A / X: Dach ' + (roofParts[0] && !roofParts[0].visible ? 'einblenden' : 'ausblenden')]
+    .forEach((t, k) => x.fillText(t, 24, 105 + k * 46));
+  panelTex.needsUpdate = true;
+}
+drawPanel();
+
+// ---------- loop ----------
+const prevBtn = new Map();
+let turnReady = true;
+renderer.xr.addEventListener('sessionstart', () => { if (model) setWalk(new THREE.Vector3(center.x, floorY, center.z)); drawPanel(); });
+renderer.xr.addEventListener('sessionend', () => { world.position.set(0, 0, 0); world.scale.setScalar(1); world.rotation.set(0, 0, 0); floorGrid.visible = true; mode = 'walk'; });
+
+renderer.setAnimationLoop(() => {
+  if (!renderer.xr.isPresenting) { orbit.update(); renderer.render(scene, camera); return; }
+  let stickX = 0;
+  for (const c of controllers) {
+    const gp = c.userData.gamepad;
+    if (gp) {
+      const ax = gp.axes.length >= 4 ? gp.axes[2] : (gp.axes[0] || 0);
+      if (Math.abs(ax) > Math.abs(stickX)) stickX = ax;
+      const ab = !!(gp.buttons[4] && gp.buttons[4].pressed);
+      if (ab && !prevBtn.get(c)) toggleRoof();
+      prevBtn.set(c, ab);
+    }
+    c.userData.line.visible = mode === 'walk';
+    if (mode === 'walk' && c.userData.aiming && model) {
+      tmpM.identity().extractRotation(c.matrixWorld);
+      ray.ray.origin.setFromMatrixPosition(c.matrixWorld);
+      ray.ray.direction.set(0, 0, -1).applyMatrix4(tmpM);
+      const hit = ray.intersectObjects(teleportables.filter(o => o.visible), false)[0];
+      const n = hit && hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : null;
+      if (hit && n.y > 0.75) { teleportHit = { point: hit.point.clone(), ctrl: c }; marker.position.copy(hit.point); marker.position.y += 0.01; marker.visible = true; }
+      else { teleportHit = null; marker.visible = false; }
+    }
+  }
+  if (mode !== 'walk') drawPanel.last !== 'mini' && (drawPanel(), drawPanel.last = 'mini'); else if (drawPanel.last !== 'walk') { drawPanel(); drawPanel.last = 'walk'; }
+  if (mode === 'walk') {
+    if (Math.abs(stickX) > 0.7 && turnReady) { rotateAbout(headXZ(), -Math.sign(stickX) * Math.PI / 6); turnReady = false; }
+    if (Math.abs(stickX) < 0.3) turnReady = true;
+  } else if (Math.abs(stickX) > 0.15) {
+    const p = new THREE.Vector3(center.x, 0, center.z).multiplyScalar(MINI);
+    p.applyAxisAngle(new THREE.Vector3(0, 1, 0), world.rotation.y).add(world.position); p.y = 0;
+    rotateAbout(p, -stickX * 0.03);
+  }
+  renderer.render(scene, camera);
+});
+
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script>
+</body>
+</html>
