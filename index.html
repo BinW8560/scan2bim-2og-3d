@@ -34,18 +34,21 @@ header p{margin:0;color:var(--mute);font-size:14px}
 model-viewer{width:100%;height:100%;--poster-color:transparent}
 .load{position:absolute;inset:auto 0 16px;text-align:center;color:var(--mute);font-size:14px;pointer-events:none}
 .hint{position:absolute;left:12px;top:12px;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:6px 10px;border-radius:8px;font-size:13px;color:var(--mute)}
-.btns{position:absolute;right:12px;top:12px;display:flex;gap:8px}
+.btns{position:absolute;right:12px;top:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:calc(100% - 24px)}
+.btns #zin,.btns #zout{width:44px;padding:0;font-size:22px}
+.view:fullscreen{height:100vh;margin:0;border-radius:0}
+@media(max-width:600px){.hint{top:auto;bottom:12px;left:12px}}
 .btns button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .btns button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 <div class="view">
   <model-viewer id="mv" src="model.glb" alt="3D-Modell des Dachgeschosses mit Mansarddach, Gauben, Bindern und Innenwänden"
-    camera-controls touch-action="pan-y" shadow-intensity="0.6" exposure="1.05" environment-image="neutral"
+    camera-controls touch-action="none" min-camera-orbit="auto auto 1m" max-camera-orbit="auto auto 80m" min-field-of-view="10deg" max-field-of-view="60deg" shadow-intensity="0.6" exposure="1.05" environment-image="neutral"
     camera-orbit="-35deg 62deg auto" interaction-prompt="auto"
     ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor">
   </model-viewer>
-  <div class="hint">Ziehen = drehen · zwei Finger = zoomen/verschieben</div>
-  <div class="btns"><button id="reset" type="button">Ansicht zurücksetzen</button></div>
+  <div class="hint">Ziehen = drehen · zwei Finger / Mausrad = zoomen · +/− Tasten</div>
+  <div class="btns"><button id="zin" type="button" aria-label="Vergrößern">+</button><button id="zout" type="button" aria-label="Verkleinern">−</button><button id="fs" type="button">Vollbild</button><button id="reset" type="button">Zurücksetzen</button></div>
   <div class="load" id="load">Modell wird geladen …</div>
 </div>
 
@@ -82,6 +85,13 @@ model-viewer{width:100%;height:100%;--poster-color:transparent}
   mv.addEventListener('progress', e => { const p = Math.round(e.detail.totalProgress * 100); load.textContent = p < 100 ? 'Modell wird geladen … ' + p + ' %' : ''; });
   mv.addEventListener('error', () => { load.textContent = 'Das Modell konnte nicht geladen werden.'; });
   document.getElementById('reset').addEventListener('click', () => { mv.cameraOrbit = '-35deg 62deg auto'; mv.cameraTarget = 'auto auto auto'; mv.fieldOfView = 'auto'; });
+  const zoom = f => { const o = mv.getCameraOrbit(); mv.cameraOrbit = `${o.theta}rad ${o.phi}rad ${Math.min(80, Math.max(1, o.radius * f))}m`; };
+  document.getElementById('zin').addEventListener('click', () => zoom(0.8));
+  document.getElementById('zout').addEventListener('click', () => zoom(1.25));
+  const view = document.querySelector('.view'), fs = document.getElementById('fs');
+  if (!document.fullscreenEnabled) fs.hidden = true;
+  fs.addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen() : view.requestFullscreen());
+  document.addEventListener('fullscreenchange', () => { fs.textContent = document.fullscreenElement ? 'Vollbild beenden' : 'Vollbild'; });
   const q = document.getElementById('qr');
   q.addEventListener('load', () => { document.getElementById('qrbox').hidden = false; });
   q.src = 'qr.png';
